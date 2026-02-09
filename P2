@@ -1,0 +1,1361 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TransitMate — Relay Matching MVP (Web Prototype)</title>
+
+  <style>
+    :root{
+      /* Theme */
+      --bg0:#070A12;
+      --bg1:#0B1020;
+      --card:#0F1630;
+      --card2:#0B1228;
+      --muted:#9AA6C3;
+      --text:#EAF0FF;
+      --soft:#C9D3F3;
+
+      --accent:#7C5CFF;
+      --accent2:#39D7FF;
+      --ok:#2BE08C;
+      --warn:#FFC44D;
+      --danger:#FF4D6D;
+
+      --border: rgba(255,255,255,.10);
+      --border2: rgba(124,92,255,.28);
+
+      --shadow: 0 18px 45px rgba(0,0,0,.40);
+      --radius: 18px;
+
+      --focus: 0 0 0 3px rgba(124,92,255,.25);
+    }
+
+    *{ box-sizing:border-box; }
+    html, body{ height:100%; }
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      color:var(--text);
+      background:
+        radial-gradient(1200px 700px at 15% 10%, rgba(124,92,255,.25) 0%, rgba(124,92,255,0) 60%),
+        radial-gradient(900px 600px at 85% 0%, rgba(57,215,255,.20) 0%, rgba(57,215,255,0) 55%),
+        linear-gradient(180deg, var(--bg1), var(--bg0));
+    }
+
+    a{ color:inherit; }
+    .wrap{ max-width:1100px; margin:0 auto; padding:20px 16px 40px; }
+    .topbar{
+      position: sticky; top:0; z-index:20;
+      backdrop-filter: blur(10px);
+      background: rgba(7,10,18,.65);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar .wrap{ padding:14px 16px; }
+
+    .row{ display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+    .space{ justify-content:space-between; }
+    .brand{ display:flex; align-items:center; gap:10px; font-weight:900; letter-spacing:.2px; }
+    .logo{
+      width:12px; height:12px; border-radius:50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      box-shadow: 0 0 26px rgba(124,92,255,.45);
+    }
+    .tag{
+      font-size:12px; color:var(--muted);
+      padding:6px 10px; border:1px solid var(--border);
+      border-radius:999px; background: rgba(255,255,255,.03);
+    }
+
+    .grid{
+      display:grid;
+      grid-template-columns: 1.25fr .75fr;
+      gap:16px;
+      margin-top:16px;
+    }
+    @media (max-width: 980px){
+      .grid{ grid-template-columns: 1fr; }
+    }
+
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02));
+      border:1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .card-head{
+      padding:16px 16px 12px;
+      border-bottom:1px solid var(--border);
+      background: rgba(0,0,0,.18);
+    }
+    .card-body{ padding:16px; }
+    h1{ font-size:22px; margin:0 0 6px; letter-spacing:.2px; }
+    h2{ font-size:16px; margin:0 0 6px; letter-spacing:.2px; }
+    .sub{ color:var(--muted); margin:0; line-height:1.35; }
+
+    .pill{
+      display:inline-flex; align-items:center; gap:8px;
+      padding:7px 10px; border-radius:999px;
+      border:1px solid var(--border);
+      background: rgba(255,255,255,.03);
+      color:var(--muted); font-size:12px;
+    }
+    .pill strong{ color:var(--text); }
+    .dot{
+      width:8px; height:8px; border-radius:50%;
+      background: var(--ok);
+      box-shadow: 0 0 10px rgba(43,224,140,.55);
+    }
+    .dot.warn{ background: var(--warn); box-shadow: 0 0 10px rgba(255,196,77,.55); }
+    .dot.off{ background: rgba(255,255,255,.20); box-shadow:none; }
+
+    .btn{
+      appearance:none;
+      border:none;
+      background: linear-gradient(135deg, var(--accent), #5B9CFF);
+      color:white;
+      padding:10px 12px;
+      border-radius: 12px;
+      font-weight:900;
+      cursor:pointer;
+      transition: transform .06s ease;
+      box-shadow: 0 10px 25px rgba(124,92,255,.22);
+    }
+    .btn:active{ transform: translateY(1px); }
+    .btn.secondary{
+      background: rgba(255,255,255,.04);
+      border:1px solid var(--border);
+      box-shadow:none;
+      color:var(--text);
+      font-weight:800;
+    }
+    .btn.danger{
+      background: linear-gradient(135deg, var(--danger), #FF8B4D);
+      box-shadow: 0 10px 25px rgba(255,77,109,.22);
+    }
+    .btn:disabled{ opacity:.55; cursor:not-allowed; transform:none; }
+
+    .sep{ height:1px; background: var(--border); margin:14px 0; }
+    .mini-sep{ height:1px; background: rgba(255,255,255,.07); margin:10px 0; }
+
+    label{ display:block; font-size:12px; color:var(--muted); margin:10px 0 6px; }
+    input, select, textarea{
+      width:100%;
+      padding:10px 12px;
+      border-radius: 12px;
+      border:1px solid var(--border);
+      background: rgba(0,0,0,.28);
+      color:var(--text);
+      outline:none;
+    }
+    input:focus, select:focus, textarea:focus{
+      box-shadow: var(--focus);
+      border-color: rgba(124,92,255,.55);
+    }
+    textarea{ min-height:90px; resize:vertical; }
+
+    .two{ display:grid; grid-template-columns: 1fr 1fr; gap:12px; }
+    @media (max-width: 720px){ .two{ grid-template-columns: 1fr; } }
+
+    .note{
+      padding:12px;
+      border-radius:14px;
+      border:1px dashed rgba(124,92,255,.55);
+      background: rgba(124,92,255,.10);
+      color: #E8E2FF;
+      font-size:13px;
+      line-height:1.35;
+    }
+
+    /* Match cards */
+    .section-title{
+      display:flex; align-items:center; justify-content:space-between; gap:12px;
+      margin-top:4px;
+    }
+    .badge{
+      display:inline-flex; align-items:center; gap:8px;
+      padding:6px 10px;
+      border-radius:999px;
+      border:1px solid var(--border);
+      background: rgba(255,255,255,.03);
+      font-size:12px;
+      color:var(--muted);
+      white-space:nowrap;
+    }
+    .badge.ok{ border-color: rgba(43,224,140,.35); background: rgba(43,224,140,.08); color:#CEFFE7; }
+    .badge.warn{ border-color: rgba(255,196,77,.35); background: rgba(255,196,77,.08); color:#FFF1D0; }
+
+    .stack{ display:flex; flex-direction:column; gap:10px; }
+    .match{
+      border:1px solid var(--border);
+      border-radius: 16px;
+      padding:12px;
+      background: rgba(0,0,0,.22);
+    }
+    .match-top{
+      display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap;
+    }
+    .who{
+      display:flex; flex-direction:column; gap:4px;
+      min-width: 220px;
+    }
+    .name{ font-weight:950; letter-spacing:.2px; }
+    .meta{ color:var(--muted); font-size:12px; }
+    .rating{
+      display:inline-flex; align-items:center; gap:6px;
+      font-size:12px;
+      padding:4px 8px;
+      border-radius:999px;
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.03);
+      color: var(--soft);
+      width: fit-content;
+    }
+    .actions{ display:flex; gap:8px; flex-wrap:wrap; }
+    .small{ font-size:12px; color:var(--muted); }
+    .inline{
+      display:flex; gap:10px; flex-wrap:wrap; align-items:center;
+    }
+
+    /* Toggle switches */
+    .toggle{
+      display:flex; align-items:center; justify-content:space-between;
+      padding:10px 12px;
+      border-radius: 14px;
+      border:1px solid var(--border);
+      background: rgba(0,0,0,.22);
+      gap:12px;
+    }
+    .toggle .left{ display:flex; flex-direction:column; gap:2px; }
+    .toggle .title{ font-weight:900; }
+    .toggle input{ width:auto; transform: scale(1.15); }
+
+    /* Chat */
+    .chatbox{
+      height:300px;
+      overflow:auto;
+      padding:12px;
+      border-radius: 16px;
+      border:1px solid var(--border);
+      background: rgba(0,0,0,.22);
+      display:flex; flex-direction:column; gap:8px;
+    }
+    .msg{
+      max-width: 80%;
+      padding:8px 10px;
+      border-radius: 12px;
+      border:1px solid var(--border);
+      background: rgba(255,255,255,.05);
+      font-size:13px;
+      line-height:1.25;
+    }
+    .msg.me{
+      align-self:flex-end;
+      border-color: rgba(124,92,255,.55);
+      background: rgba(124,92,255,.14);
+    }
+
+    /* Inspector */
+    .tabs{ display:flex; gap:8px; flex-wrap:wrap; }
+    .tab{
+      padding:8px 10px;
+      border-radius:999px;
+      border:1px solid var(--border);
+      background: rgba(0,0,0,.20);
+      cursor:pointer;
+      font-weight:900;
+      font-size:12px;
+      color:var(--muted);
+      user-select:none;
+    }
+    .tab.active{
+      color:#ECE8FF;
+      border-color: rgba(124,92,255,.55);
+      background: rgba(124,92,255,.16);
+    }
+    .ins-wrap{ margin-top:12px; }
+    .ins-card{
+      padding:12px;
+      border-radius: 16px;
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(0,0,0,.18);
+      margin-bottom:10px;
+    }
+    .ins-title{ font-weight:950; }
+    .ins-sub{ font-size:12px; color:var(--muted); margin-top:4px; }
+    .mono{ font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono"; font-size:12px; color:#C8D2EF; white-space:pre-wrap; margin:0; }
+
+    .right-sticky{ position: sticky; top: 82px; }
+    @media (max-width: 980px){ .right-sticky{ position: static; } }
+  </style>
+</head>
+
+<body>
+  <div class="topbar">
+    <div class="wrap row space">
+      <div class="brand">
+        <span class="logo"></span>
+        <span>TransitMate</span>
+        <span class="tag">Relay Matching MVP</span>
+      </div>
+
+      <div class="row" style="gap:10px;">
+        <span id="userPill" class="pill"><span class="dot off"></span> <strong>Guest</strong></span>
+        <button class="btn secondary" id="btnReset">Reset Demo Data</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="grid">
+      <!-- Main -->
+      <div class="card" id="mainCard"></div>
+
+      <!-- Inspector -->
+      <div class="card right-sticky">
+        <div class="card-head">
+          <h2 style="margin:0;">Demo Inspector</h2>
+          <p class="sub" style="margin:6px 0 0;">Clean preview of stored data (localStorage). Helpful for testing.</p>
+        </div>
+
+        <div class="card-body">
+          <div class="tabs">
+            <div class="tab active" data-inspector="users">Users</div>
+            <div class="tab" data-inspector="trips">Trips</div>
+            <div class="tab" data-inspector="requests">Requests</div>
+            <div class="tab" data-inspector="chats">Chats</div>
+          </div>
+
+          <div class="ins-wrap" id="inspector"></div>
+
+          <div class="sep"></div>
+          <div class="note">
+            Default test scenario: <b>Sambhav</b> boards at <b>AJM</b> → <b>NDLS</b>.
+            No one at AJM, so it should show <b>Anant boarding at JP</b> as a relay match.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* =========================================================
+  TransitMate — Single-file Web MVP Prototype
+  - Data stored in localStorage
+  - Verification gate
+  - Create Trip
+  - Match Feed: Direct + Relay
+  - Gender + Rating filters
+  - Request -> Accept -> Chat unlock
+  - Emergency alert (simulated)
+  - Post-trip rating updates user rating
+========================================================= */
+
+const DB_KEY = "transitmate_db_v2";
+
+/* -------------------------
+   Storage helpers
+--------------------------*/
+function loadDB(){
+  const raw = localStorage.getItem(DB_KEY);
+  return raw ? JSON.parse(raw) : null;
+}
+function saveDB(db){
+  localStorage.setItem(DB_KEY, JSON.stringify(db));
+}
+function makeId(prefix){
+  return `${prefix}_${Math.random().toString(16).slice(2)}_${Date.now().toString(16)}`;
+}
+function clamp(n, a, b){ return Math.max(a, Math.min(b, n)); }
+function esc(str){
+  return String(str).replace(/[&<>"']/g, m => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
+  }[m]));
+}
+
+/* -------------------------
+   Seed data
+--------------------------*/
+function seedDemo(){
+  const db = {
+    currentUserId: "demo_user_1",
+    users: {
+      "demo_user_1": {
+        user_id: "demo_user_1",
+        name: "Sambhav",
+        age: 20,
+        gender: "Male",
+        is_verified: true,
+        verification_doc_url: "mock://verified",
+        average_rating: 4.6,
+        preferences: { gender_preference: "Same", min_rating_filter: 4.0 }
+      },
+      "demo_user_2": {
+        user_id: "demo_user_2",
+        name: "Anant",
+        age: 21,
+        gender: "Male",
+        is_verified: true,
+        verification_doc_url: "mock://verified",
+        average_rating: 4.8,
+        preferences: { gender_preference: "Same", min_rating_filter: 4.0 }
+      },
+      "demo_user_3": {
+        user_id: "demo_user_3",
+        name: "Riya",
+        age: 22,
+        gender: "Female",
+        is_verified: true,
+        verification_doc_url: "mock://verified",
+        average_rating: 4.7,
+        preferences: { gender_preference: "Same", min_rating_filter: 4.0 }
+      }
+    },
+    trips: {
+      "trip_anant_1": {
+        trip_id: "trip_anant_1",
+        user_id: "demo_user_2",
+        transport_number: "Train 12951",
+        transport_type: "Train",
+        start_station_code: "JP",
+        end_station_code: "NDLS",
+        date: "2026-02-06",
+        seat_details: { coach: "B1", seat: "12" },
+        route_stations: ["AJM","JP","RE","NDLS"],
+        status: "Active"
+      },
+      "trip_riya_1": {
+        trip_id: "trip_riya_1",
+        user_id: "demo_user_3",
+        transport_number: "Train 12951",
+        transport_type: "Train",
+        start_station_code: "RE",
+        end_station_code: "NDLS",
+        date: "2026-02-06",
+        seat_details: { coach: "B2", seat: "18" },
+        route_stations: ["AJM","JP","RE","NDLS"],
+        status: "Active"
+      }
+    },
+    requests: {},
+    chats: {}
+  };
+  saveDB(db);
+  return db;
+}
+
+/* -------------------------
+   Matching logic
+--------------------------*/
+function routeIndex(route, st){ return route.indexOf(st); }
+
+function applySafetyFilters(currentUser, users, ui){
+  const pref = ui.sameGenderOnly ? "Same" : (currentUser?.preferences?.gender_preference || "Any");
+  const minR = ui.rated4PlusOnly ? 4.0 : (currentUser?.preferences?.min_rating_filter ?? 0);
+
+  return users.filter(u => {
+    if (!u?.is_verified) return false;
+    if (pref === "Same" && u.gender !== currentUser.gender) return false;
+    if ((u.average_rating ?? 0) < minR) return false;
+    return true;
+  });
+}
+
+function validateDirectional(myTrip, otherTrip){
+  const r = myTrip.route_stations;
+  const myS = routeIndex(r, myTrip.start_station_code);
+  const myE = routeIndex(r, myTrip.end_station_code);
+  const oS  = routeIndex(r, otherTrip.start_station_code);
+  const oE  = routeIndex(r, otherTrip.end_station_code);
+
+  if ([myS,myE,oS,oE].some(x => x < 0)) return false;
+  if (oS <= myS) return false;     // boards after me
+  if (oE < myE) return false;      // must travel at least until my destination
+  return true;
+}
+
+function rankRelayGroups(route, myStart, groups){
+  const myS = routeIndex(route, myStart);
+  return groups.map(g => {
+    const stIdx = routeIndex(route, g.station);
+    const dist = stIdx - myS; // smaller is better
+    const avg = g.users.reduce((a,u)=>a+(u.average_rating||0),0) / Math.max(1, g.users.length);
+    const score = dist * 10 - avg;
+    return { ...g, _distance: dist, _avgRating: avg, _score: score };
+  }).sort((a,b)=>a._score-b._score);
+}
+
+function findMatches(db, myTrip, ui){
+  const me = db.users[db.currentUserId];
+
+  const candidates = Object.values(db.trips).filter(t =>
+    t.status === "Active" &&
+    t.transport_number === myTrip.transport_number &&
+    t.date === myTrip.date &&
+    t.user_id !== db.currentUserId
+  );
+
+  // Direct = exact start/end
+  const directTrips = candidates.filter(t =>
+    t.start_station_code === myTrip.start_station_code &&
+    t.end_station_code === myTrip.end_station_code
+  );
+
+  const directUsers = applySafetyFilters(me, directTrips.map(t => db.users[t.user_id]).filter(Boolean), ui);
+
+  // Relay only if no direct users after filters
+  let relayGroups = [];
+  if (directUsers.length === 0){
+    const relayTrips = candidates.filter(t => validateDirectional(myTrip, t));
+    const group = {};
+    for (const t of relayTrips){
+      const u = db.users[t.user_id];
+      if (!u) continue;
+      const safe = applySafetyFilters(me, [u], ui);
+      if (!safe.length) continue;
+      group[t.start_station_code] ||= [];
+      group[t.start_station_code].push(safe[0]);
+    }
+    relayGroups = Object.keys(group).map(st => ({ station: st, users: group[st] }));
+    relayGroups = rankRelayGroups(myTrip.route_stations, myTrip.start_station_code, relayGroups);
+  }
+
+  return { directUsers, relayGroups };
+}
+
+/* -------------------------
+   Requests & chat
+--------------------------*/
+function createRequest(db, tripId, toUserId){
+  const reqId = makeId("req");
+  db.requests[reqId] = {
+    request_id: reqId,
+    from_user_id: db.currentUserId,
+    to_user_id: toUserId,
+    trip_id: tripId,
+    status: "pending",
+    created_at: Date.now()
+  };
+  saveDB(db);
+}
+
+function ensureChat(db, a, b){
+  const key = [a,b].slice().sort().join("|");
+  const existing = Object.values(db.chats).find(c => c.members.slice().sort().join("|") === key);
+  if (existing) return existing.chat_id;
+
+  const chatId = makeId("chat");
+  db.chats[chatId] = {
+    chat_id: chatId,
+    members: [a,b],
+    created_at: Date.now(),
+    messages: []
+  };
+  saveDB(db);
+  return chatId;
+}
+
+/* -------------------------
+   UI state + navigation
+--------------------------*/
+const main = document.getElementById("mainCard");
+const userPill = document.getElementById("userPill");
+let inspectorMode = "users";
+
+document.getElementById("btnReset").addEventListener("click", () => {
+  seedDemo();
+  routeTo("home");
+});
+
+document.querySelectorAll(".tab").forEach(t => {
+  t.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
+    t.classList.add("active");
+    inspectorMode = t.dataset.inspector;
+    renderInspector();
+  });
+});
+
+function setHeaderUser(){
+  const db = loadDB() || seedDemo();
+  const me = db.users[db.currentUserId];
+
+  if (!me){
+    userPill.innerHTML = `<span class="dot off"></span> <strong>Guest</strong>`;
+    return;
+  }
+
+  const dotClass = me.is_verified ? "dot" : "dot warn";
+  userPill.innerHTML = `
+    <span class="${dotClass}"></span>
+    <strong>${esc(me.name)}</strong>
+    <span style="opacity:.7;">· ${esc(me.gender)} · ⭐ ${(me.average_rating||0).toFixed(1)}</span>
+  `;
+}
+
+function routeTo(screen, payload={}){
+  const db = loadDB() || seedDemo();
+  const me = db.users[db.currentUserId];
+
+  // Verification gate
+  if (!me || !me.is_verified){
+    renderOnboarding(db);
+    setHeaderUser();
+    renderInspector();
+    return;
+  }
+
+  if (screen === "home") renderHome(db);
+  if (screen === "feed") renderMatchFeed(db, payload.tripId);
+  if (screen === "inbox") renderInbox(db);
+  if (screen === "chat") renderChat(db, payload.chatId);
+  if (screen === "rating") renderRating(db);
+
+  setHeaderUser();
+  renderInspector();
+}
+
+/* -------------------------
+   Screen: Onboarding (Mock Verify)
+--------------------------*/
+function renderOnboarding(db){
+  main.innerHTML = `
+    <div class="card-head">
+      <h1>Onboarding & Verification</h1>
+      <p class="sub">Safety first. This prototype requires verification before using matching.</p>
+    </div>
+
+    <div class="card-body">
+      <div class="two">
+        <div>
+          <label>Name</label>
+          <input id="obName" placeholder="Your name" value="Sambhav" />
+        </div>
+        <div>
+          <label>Age</label>
+          <input id="obAge" type="number" min="13" max="99" value="20" />
+        </div>
+      </div>
+
+      <label>Gender</label>
+      <select id="obGender">
+        <option>Male</option>
+        <option>Female</option>
+        <option>Other</option>
+      </select>
+
+      <div class="sep"></div>
+
+      <div class="note">
+        MVP behavior: Clicking <b>Mock Verify</b> sets <b>is_verified=true</b> after 3 seconds.
+        (No real ID upload in this web demo.)
+      </div>
+
+      <div class="inline" style="margin-top:12px;">
+        <button class="btn" id="btnVerify">Mock Verify</button>
+        <button class="btn secondary" id="btnSeed">Load Demo Data</button>
+      </div>
+
+      <p class="small" style="margin-top:10px;">
+        Tip: “Load Demo Data” restores the Sambhav/Anant relay scenario instantly.
+      </p>
+    </div>
+  `;
+
+  document.getElementById("btnSeed").onclick = () => { seedDemo(); routeTo("home"); };
+
+  document.getElementById("btnVerify").onclick = async () => {
+    const name = document.getElementById("obName").value.trim() || "User";
+    const age  = clamp(parseInt(document.getElementById("obAge").value || "20", 10), 13, 99);
+    const gender = document.getElementById("obGender").value;
+
+    const newId = "web_" + Math.random().toString(16).slice(2,8);
+    db.currentUserId = newId;
+    db.users[newId] = {
+      user_id: newId,
+      name, age, gender,
+      is_verified: false,
+      verification_doc_url: "mock://pending",
+      average_rating: 4.5,
+      preferences: { gender_preference: "Same", min_rating_filter: 4.0 }
+    };
+    saveDB(db);
+
+    const btn = document.getElementById("btnVerify");
+    btn.disabled = true;
+    btn.textContent = "Verifying…";
+    await new Promise(r => setTimeout(r, 3000));
+
+    const fresh = loadDB();
+    fresh.users[fresh.currentUserId].is_verified = true;
+    fresh.users[fresh.currentUserId].verification_doc_url = "mock://verified";
+    saveDB(fresh);
+
+    routeTo("home");
+  };
+}
+
+/* -------------------------
+   Screen: Home / Create Trip
+--------------------------*/
+function renderHome(db){
+  const me = db.users[db.currentUserId];
+
+  main.innerHTML = `
+    <div class="card-head">
+      <div class="row space">
+        <div>
+          <h1>Create Trip</h1>
+          <p class="sub">Enter your train/bus, route, and find companions. If nobody boards at your station, we’ll show relay matches up ahead.</p>
+        </div>
+        <div class="row" style="gap:8px;">
+          <span class="badge ok"><span class="dot"></span> Verified</span>
+          <button class="btn secondary" id="btnInbox">Requests / Inbox</button>
+          <button class="btn secondary" id="btnRating">Post-Trip Rating</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card-body">
+      <div class="two">
+        <div>
+          <label>Train/Bus Number</label>
+          <input id="tNo" value="Train 12951" />
+        </div>
+        <div>
+          <label>Date (YYYY-MM-DD)</label>
+          <input id="tDate" value="2026-02-06" />
+        </div>
+      </div>
+
+      <div class="two">
+        <div>
+          <label>Boarding At (Station Code)</label>
+          <input id="tStart" value="AJM" />
+        </div>
+        <div>
+          <label>Destination (Station Code)</label>
+          <input id="tEnd" value="NDLS" />
+        </div>
+      </div>
+
+      <label>Route Stations (comma-separated)</label>
+      <input id="tRoute" value="AJM,JP,RE,NDLS" />
+
+      <div class="sep"></div>
+
+      <div class="two">
+        <div class="card" style="box-shadow:none; background:rgba(0,0,0,.18);">
+          <div class="card-head" style="background:transparent; border-bottom:none; padding:12px 12px 0;">
+            <h2 style="margin:0;">Safety Preferences</h2>
+            <p class="sub" style="margin:6px 0 0;">Applied to both direct + relay results.</p>
+          </div>
+          <div class="card-body" style="padding:12px;">
+            <div class="two">
+              <div>
+                <label>Gender Preference</label>
+                <select id="prefGender">
+                  <option ${me.preferences.gender_preference==="Same" ? "selected":""}>Same</option>
+                  <option ${me.preferences.gender_preference==="Any" ? "selected":""}>Any</option>
+                </select>
+              </div>
+              <div>
+                <label>Min Rating Filter</label>
+                <input id="prefRating" type="number" min="0" max="5" step="0.1" value="${me.preferences.min_rating_filter}" />
+              </div>
+            </div>
+            <div class="inline" style="margin-top:12px;">
+              <button class="btn secondary" id="btnSavePref">Save Preferences</button>
+            </div>
+            <p class="small" style="margin-top:10px;">Tip: Use “Any” to see all genders (still verified-only).</p>
+          </div>
+        </div>
+
+        <div class="card" style="box-shadow:none; background:rgba(0,0,0,.18);">
+          <div class="card-head" style="background:transparent; border-bottom:none; padding:12px 12px 0;">
+            <h2 style="margin:0;">Find Companions</h2>
+            <p class="sub" style="margin:6px 0 0;">Creates your trip and opens the Match Feed.</p>
+          </div>
+          <div class="card-body" style="padding:12px;">
+            <button class="btn" id="btnFind" style="width:100%;">Find Companions</button>
+            <div class="mini-sep"></div>
+            <button class="btn secondary" id="btnSeedTrips" style="width:100%;">Add Demo Relay Trips</button>
+            <p class="small" style="margin-top:10px;">If you wiped data, this recreates Anant/Riya trips.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.getElementById("btnInbox").onclick = () => routeTo("inbox");
+  document.getElementById("btnRating").onclick = () => routeTo("rating");
+
+  document.getElementById("btnSavePref").onclick = () => {
+    const g = document.getElementById("prefGender").value;
+    const r = clamp(parseFloat(document.getElementById("prefRating").value || "0"), 0, 5);
+    db.users[db.currentUserId].preferences.gender_preference = g;
+    db.users[db.currentUserId].preferences.min_rating_filter = r;
+    saveDB(db);
+    alert("Preferences saved.");
+    routeTo("home");
+  };
+
+  document.getElementById("btnSeedTrips").onclick = () => {
+    const fresh = loadDB() || seedDemo();
+    fresh.trips["trip_anant_1"] ||= {
+      trip_id: "trip_anant_1",
+      user_id: "demo_user_2",
+      transport_number: "Train 12951",
+      transport_type: "Train",
+      start_station_code: "JP",
+      end_station_code: "NDLS",
+      date: "2026-02-06",
+      seat_details: { coach: "B1", seat: "12" },
+      route_stations: ["AJM","JP","RE","NDLS"],
+      status: "Active"
+    };
+    fresh.trips["trip_riya_1"] ||= {
+      trip_id: "trip_riya_1",
+      user_id: "demo_user_3",
+      transport_number: "Train 12951",
+      transport_type: "Train",
+      start_station_code: "RE",
+      end_station_code: "NDLS",
+      date: "2026-02-06",
+      seat_details: { coach: "B2", seat: "18" },
+      route_stations: ["AJM","JP","RE","NDLS"],
+      status: "Active"
+    };
+    saveDB(fresh);
+    alert("Demo trips added.");
+    routeTo("home");
+  };
+
+  document.getElementById("btnFind").onclick = () => {
+    const transport_number = document.getElementById("tNo").value.trim();
+    const date = document.getElementById("tDate").value.trim();
+    const start_station_code = document.getElementById("tStart").value.trim().toUpperCase();
+    const end_station_code = document.getElementById("tEnd").value.trim().toUpperCase();
+    const route_stations = document.getElementById("tRoute").value
+      .split(",").map(s => s.trim().toUpperCase()).filter(Boolean);
+
+    if (!transport_number || !date || !start_station_code || !end_station_code || route_stations.length < 2){
+      alert("Please fill all fields (route must have at least 2 stations).");
+      return;
+    }
+    if (!route_stations.includes(start_station_code) || !route_stations.includes(end_station_code)){
+      alert("Start and End must exist in the route list.");
+      return;
+    }
+
+    const tripId = makeId("trip");
+    db.trips[tripId] = {
+      trip_id: tripId,
+      user_id: db.currentUserId,
+      transport_number,
+      transport_type: transport_number.toLowerCase().includes("bus") ? "Bus" : "Train",
+      start_station_code,
+      end_station_code,
+      date,
+      seat_details: { coach:"", seat:"" },
+      route_stations,
+      status: "Active"
+    };
+    saveDB(db);
+    routeTo("feed", { tripId });
+  };
+}
+
+/* -------------------------
+   Screen: Match Feed
+--------------------------*/
+function matchCardHTML(user, subtitle, kind, toUserId, tripId){
+  const tag = kind === "relay" ? `<span class="badge warn"><span class="dot warn"></span> Relay</span>` : `<span class="badge ok"><span class="dot"></span> Direct</span>`;
+  return `
+    <div class="match">
+      <div class="match-top">
+        <div class="who">
+          <div class="name">${esc(user.name)} · ${esc(user.gender)} · ${esc(user.age)}</div>
+          <div class="rating">⭐ ${(user.average_rating ?? 0).toFixed(1)} · Verified</div>
+          <div class="meta">${esc(subtitle)}</div>
+        </div>
+        <div class="actions">
+          ${tag}
+          <button class="btn" data-send="${esc(toUserId)}" data-trip="${esc(tripId)}">Send Request</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderMatchFeed(db, tripId){
+  const myTrip = db.trips[tripId];
+  if (!myTrip){ routeTo("home"); return; }
+
+  const ui = { sameGenderOnly:false, rated4PlusOnly:false };
+
+  function paint(){
+    const { directUsers, relayGroups } = findMatches(db, myTrip, ui);
+
+    const directHTML = directUsers.length
+      ? directUsers.map(u => matchCardHTML(u, `Boards at ${myTrip.start_station_code} (same station).`, "direct", u.user_id, tripId)).join("")
+      : `<div class="note">No direct matches at your boarding station.</div>`;
+
+    const relayHTML = relayGroups.length
+      ? relayGroups.map(g => `
+          <div class="sep"></div>
+          <div class="section-title">
+            <div>
+              <h2 style="margin:0;">Up Ahead: ${esc(g.station)}</h2>
+              <p class="sub" style="margin:6px 0 0;">No one at ${esc(myTrip.start_station_code)}. This is ${g._distance} stop(s) ahead.</p>
+            </div>
+            <span class="badge warn"><span class="dot warn"></span> Relay group</span>
+          </div>
+          <div class="stack" style="margin-top:10px;">
+            ${g.users.map(u => matchCardHTML(u, `${u.name} boards at ${g.station}.`, "relay", u.user_id, tripId)).join("")}
+          </div>
+        `).join("")
+      : `<div class="note">${directUsers.length ? "Direct matches found, relay not needed." : "No relay matches found yet."}</div>`;
+
+    main.innerHTML = `
+      <div class="card-head">
+        <div class="row space">
+          <div>
+            <h1>Match Feed</h1>
+            <p class="sub">
+              <b>${esc(myTrip.transport_number)}</b> · ${esc(myTrip.date)} ·
+              <b>${esc(myTrip.start_station_code)}</b> → <b>${esc(myTrip.end_station_code)}</b>
+            </p>
+          </div>
+          <div class="row" style="gap:8px;">
+            <button class="btn secondary" id="btnBack">Back</button>
+            <button class="btn secondary" id="btnInbox">Inbox</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-body">
+        <div class="section-title">
+          <div>
+            <h2 style="margin:0;">Quick Filters</h2>
+            <p class="sub" style="margin:6px 0 0;">These temporarily override your saved safety preferences.</p>
+          </div>
+          <span class="badge"><span class="dot off"></span> Verified-only always</span>
+        </div>
+
+        <div class="two" style="margin-top:12px;">
+          <div class="toggle">
+            <div class="left">
+              <div class="title">Same Gender Only</div>
+              <div class="small">For stricter safety matching</div>
+            </div>
+            <input type="checkbox" id="tgGender" ${ui.sameGenderOnly ? "checked":""} />
+          </div>
+          <div class="toggle">
+            <div class="left">
+              <div class="title">Rated 4+ Only</div>
+              <div class="small">Keeps high-rated users only</div>
+            </div>
+            <input type="checkbox" id="tgRating" ${ui.rated4PlusOnly ? "checked":""} />
+          </div>
+        </div>
+
+        <div class="inline" style="margin-top:12px;">
+          <button class="btn secondary" id="btnApply">Apply Filters</button>
+        </div>
+
+        <div class="sep"></div>
+
+        <div class="section-title">
+          <h2 style="margin:0;">Direct Matches</h2>
+          <span class="badge ok"><span class="dot"></span> Same boarding station</span>
+        </div>
+        <div class="stack" style="margin-top:10px;">
+          ${directHTML}
+        </div>
+
+        <div class="sep"></div>
+
+        <div class="section-title">
+          <h2 style="margin:0;">Up Ahead (Relay Matches)</h2>
+          <span class="badge warn"><span class="dot warn"></span> Next stations</span>
+        </div>
+
+        ${relayHTML}
+
+        <div class="sep"></div>
+
+        <div class="note">
+          Demo flow: Click <b>Send Request</b> → open <b>Inbox</b> → <b>Accept</b> → chat unlocks.
+        </div>
+      </div>
+    `;
+
+    document.getElementById("btnBack").onclick = () => routeTo("home");
+    document.getElementById("btnInbox").onclick = () => routeTo("inbox");
+
+    document.getElementById("btnApply").onclick = () => {
+      ui.sameGenderOnly = document.getElementById("tgGender").checked;
+      ui.rated4PlusOnly = document.getElementById("tgRating").checked;
+      paint();
+    };
+
+    document.querySelectorAll("[data-send]").forEach(btn => {
+      btn.onclick = () => {
+        const toUserId = btn.getAttribute("data-send");
+        const trip = btn.getAttribute("data-trip");
+        const fresh = loadDB();
+        createRequest(fresh, trip, toUserId);
+        alert("Request sent!");
+        routeTo("inbox");
+      };
+    });
+  }
+
+  paint();
+}
+
+/* -------------------------
+   Screen: Inbox
+--------------------------*/
+function renderInbox(db){
+  const incoming = Object.values(db.requests).filter(r => r.to_user_id === db.currentUserId)
+    .sort((a,b)=>b.created_at-a.created_at);
+
+  const outgoing = Object.values(db.requests).filter(r => r.from_user_id === db.currentUserId)
+    .sort((a,b)=>b.created_at-a.created_at);
+
+  function reqCard(r, kind){
+    const from = db.users[r.from_user_id];
+    const to   = db.users[r.to_user_id];
+    const trip = db.trips[r.trip_id];
+
+    const who = kind === "incoming" ? from : to;
+    const statusBadge =
+      r.status === "pending" ? `<span class="badge warn"><span class="dot warn"></span> Pending</span>` :
+      r.status === "accepted" ? `<span class="badge ok"><span class="dot"></span> Accepted</span>` :
+      `<span class="badge"><span class="dot off"></span> Rejected</span>`;
+
+    const actions = (kind === "incoming" && r.status === "pending") ? `
+      <button class="btn" data-accept="${esc(r.request_id)}">Accept</button>
+      <button class="btn secondary" data-reject="${esc(r.request_id)}">Reject</button>
+    ` : (r.status === "accepted" ? `
+      <button class="btn" data-openchat="${esc(r.request_id)}">Open Chat</button>
+    ` : ``);
+
+    return `
+      <div class="match">
+        <div class="match-top">
+          <div class="who">
+            <div class="name">${kind === "incoming" ? "From" : "To"}: ${esc(who?.name || "Unknown")} · ${esc(who?.gender || "")}</div>
+            <div class="rating">⭐ ${(who?.average_rating ?? 0).toFixed(1)} · Verified</div>
+            <div class="meta">
+              ${trip ? `${esc(trip.transport_number)} · ${esc(trip.date)} · ${esc(trip.start_station_code)} → ${esc(trip.end_station_code)}` : "Trip not found"}
+            </div>
+          </div>
+          <div class="actions">
+            ${statusBadge}
+            ${actions}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  main.innerHTML = `
+    <div class="card-head">
+      <div class="row space">
+        <div>
+          <h1>Requests / Inbox</h1>
+          <p class="sub">Accepting a request unlocks chat (simulated).</p>
+        </div>
+        <button class="btn secondary" id="btnBack">Back</button>
+      </div>
+    </div>
+
+    <div class="card-body">
+      <div class="section-title">
+        <h2 style="margin:0;">Incoming</h2>
+        <span class="badge warn"><span class="dot warn"></span> Needs your action</span>
+      </div>
+
+      <div class="stack" style="margin-top:10px;">
+        ${incoming.length ? incoming.map(r => reqCard(r, "incoming")).join("") : `<div class="note">No incoming requests yet.</div>`}
+      </div>
+
+      <div class="sep"></div>
+
+      <div class="section-title">
+        <h2 style="margin:0;">Outgoing</h2>
+        <span class="badge"><span class="dot off"></span> Waiting</span>
+      </div>
+
+      <div class="stack" style="margin-top:10px;">
+        ${outgoing.length ? outgoing.map(r => reqCard(r, "outgoing")).join("") : `<div class="note">No outgoing requests yet.</div>`}
+      </div>
+    </div>
+  `;
+
+  document.getElementById("btnBack").onclick = () => routeTo("home");
+
+  document.querySelectorAll("[data-accept]").forEach(btn => {
+    btn.onclick = () => {
+      const reqId = btn.getAttribute("data-accept");
+      const fresh = loadDB();
+      const r = fresh.requests[reqId];
+      if (!r) return;
+
+      r.status = "accepted";
+      const chatId = ensureChat(fresh, r.from_user_id, r.to_user_id);
+      r.chat_id = chatId;
+      saveDB(fresh);
+
+      alert("Accepted! Chat unlocked.");
+      routeTo("chat", { chatId });
+    };
+  });
+
+  document.querySelectorAll("[data-reject]").forEach(btn => {
+    btn.onclick = () => {
+      const reqId = btn.getAttribute("data-reject");
+      const fresh = loadDB();
+      if (!fresh.requests[reqId]) return;
+      fresh.requests[reqId].status = "rejected";
+      saveDB(fresh);
+      routeTo("inbox");
+    };
+  });
+
+  document.querySelectorAll("[data-openchat]").forEach(btn => {
+    btn.onclick = () => {
+      const reqId = btn.getAttribute("data-openchat");
+      const fresh = loadDB();
+      const r = fresh.requests[reqId];
+      if (!r?.chat_id) return alert("Chat not found.");
+      routeTo("chat", { chatId: r.chat_id });
+    };
+  });
+}
+
+/* -------------------------
+   Screen: Chat
+--------------------------*/
+function renderChat(db, chatId){
+  const chat = db.chats[chatId];
+  if (!chat){ routeTo("inbox"); return; }
+
+  const otherId = chat.members.find(x => x !== db.currentUserId);
+  const other = db.users[otherId];
+
+  function paintMessages(){
+    const fresh = loadDB();
+    const c = fresh.chats[chatId];
+    const box = document.getElementById("chatbox");
+
+    if (!c.messages.length){
+      box.innerHTML = `<div class="note">No messages yet. Say hi 👋</div>`;
+      return;
+    }
+
+    box.innerHTML = c.messages.map(m => `
+      <div class="msg ${m.sender_id === fresh.currentUserId ? "me" : ""}">
+        <div class="small" style="opacity:.7; margin-bottom:4px;">
+          ${m.sender_id === fresh.currentUserId ? "You" : esc(other?.name || "Them")}
+        </div>
+        <div>${esc(m.text)}</div>
+      </div>
+    `).join("");
+
+    box.scrollTop = box.scrollHeight;
+  }
+
+  main.innerHTML = `
+    <div class="card-head">
+      <div class="row space">
+        <div>
+          <h1>Chat</h1>
+          <p class="sub">Connected with <b>${esc(other?.name || "Unknown")}</b>. Emergency alert is simulated.</p>
+        </div>
+        <div class="row" style="gap:8px;">
+          <button class="btn danger" id="btnSOS">Emergency Alert</button>
+          <button class="btn secondary" id="btnBack">Back</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card-body">
+      <div id="chatbox" class="chatbox"></div>
+
+      <div class="inline" style="margin-top:12px;">
+        <input id="msgInput" placeholder="Type a message..." />
+        <button class="btn" id="btnSend">Send</button>
+      </div>
+
+      <p class="small" style="margin-top:10px;">
+        Safety demo: Emergency button shows an alert (in a real app it would call contacts / authorities).
+      </p>
+    </div>
+  `;
+
+  document.getElementById("btnBack").onclick = () => routeTo("inbox");
+  document.getElementById("btnSOS").onclick = () => alert("Emergency Alert Triggered (Simulated)");
+  document.getElementById("btnSend").onclick = () => {
+    const text = document.getElementById("msgInput").value.trim();
+    if (!text) return;
+
+    const fresh = loadDB();
+    fresh.chats[chatId].messages.push({
+      sender_id: fresh.currentUserId,
+      text,
+      created_at: Date.now()
+    });
+    saveDB(fresh);
+    document.getElementById("msgInput").value = "";
+    paintMessages();
+    renderInspector();
+  };
+
+  paintMessages();
+}
+
+/* -------------------------
+   Screen: Rating
+--------------------------*/
+function renderRating(db){
+  const me = db.users[db.currentUserId];
+
+  main.innerHTML = `
+    <div class="card-head">
+      <div class="row space">
+        <div>
+          <h1>Post-Trip Rating</h1>
+          <p class="sub">Submit a rating + review. This prototype updates your average rating.</p>
+        </div>
+        <button class="btn secondary" id="btnBack">Back</button>
+      </div>
+    </div>
+
+    <div class="card-body">
+      <div class="note">
+        Current rating: <b>⭐ ${(me.average_rating ?? 0).toFixed(1)}</b>
+        <span style="opacity:.7;">(MVP uses simple averaging, not full review history.)</span>
+      </div>
+
+      <label>Stars (1 to 5)</label>
+      <input id="stars" type="number" min="1" max="5" step="0.1" value="5" />
+
+      <label>Review (optional)</label>
+      <textarea id="review" placeholder="Write a short review..."></textarea>
+
+      <div class="inline" style="margin-top:12px;">
+        <button class="btn" id="btnSubmit">Submit</button>
+      </div>
+    </div>
+  `;
+
+  document.getElementById("btnBack").onclick = () => routeTo("home");
+  document.getElementById("btnSubmit").onclick = () => {
+    const stars = clamp(parseFloat(document.getElementById("stars").value || "5"), 1, 5);
+    const review = document.getElementById("review").value.trim();
+
+    const fresh = loadDB();
+    const cur = fresh.users[fresh.currentUserId].average_rating ?? 4.5;
+    const updated = (cur + stars) / 2;
+
+    fresh.users[fresh.currentUserId].average_rating = updated;
+    fresh.users[fresh.currentUserId].last_review = review;
+    saveDB(fresh);
+
+    alert("Rating submitted!");
+    routeTo("home");
+  };
+}
+
+/* -------------------------
+   Inspector (Elegant + Clear)
+--------------------------*/
+function renderInspector(){
+  const db = loadDB() || seedDemo();
+  const el = document.getElementById("inspector");
+
+  if (inspectorMode === "users"){
+    const users = Object.values(db.users);
+    el.innerHTML = users.map(u => `
+      <div class="ins-card">
+        <div class="ins-title">${esc(u.name)} · ${esc(u.age)} · ${esc(u.gender)}</div>
+        <div class="ins-sub">⭐ ${(u.average_rating ?? 0).toFixed(1)} · ${u.is_verified ? "Verified" : "Not verified"}</div>
+        <div class="ins-sub">Pref: ${esc(u.preferences?.gender_preference || "Any")} · Min: ${(u.preferences?.min_rating_filter ?? 0)}</div>
+      </div>
+    `).join("");
+    return;
+  }
+
+  if (inspectorMode === "trips"){
+    const trips = Object.values(db.trips);
+    el.innerHTML = trips.length ? trips.map(t => `
+      <div class="ins-card">
+        <div class="ins-title">${esc(t.transport_number)} · ${esc(t.date)}</div>
+        <div class="ins-sub">${esc(t.start_station_code)} → ${esc(t.end_station_code)} · ${esc(t.transport_type)} · ${esc(t.status)}</div>
+        <div class="ins-sub">User: ${esc(db.users[t.user_id]?.name || t.user_id)} · Route: ${esc(t.route_stations.join(" → "))}</div>
+      </div>
+    `).join("") : `<div class="note">No trips stored.</div>`;
+    return;
+  }
+
+  if (inspectorMode === "requests"){
+    const reqs = Object.values(db.requests).sort((a,b)=>b.created_at-a.created_at);
+    el.innerHTML = reqs.length ? reqs.map(r => {
+      const from = db.users[r.from_user_id]?.name || r.from_user_id;
+      const to = db.users[r.to_user_id]?.name || r.to_user_id;
+      const st = r.status;
+      const badge = st === "accepted" ? "ok" : (st === "pending" ? "warn" : "");
+      const dot = st === "accepted" ? "" : (st === "pending" ? "warn" : "off");
+      return `
+        <div class="ins-card">
+          <div class="ins-title">${esc(from)} → ${esc(to)}</div>
+          <div class="ins-sub">Trip: ${esc(r.trip_id)} · <span class="badge ${badge}"><span class="dot ${dot}"></span> ${esc(st)}</span></div>
+        </div>
+      `;
+    }).join("") : `<div class="note">No requests yet.</div>`;
+    return;
+  }
+
+  if (inspectorMode === "chats"){
+    const chats = Object.values(db.chats).sort((a,b)=>b.created_at-a.created_at);
+    el.innerHTML = chats.length ? chats.map(c => {
+      const names = c.members.map(id => db.users[id]?.name || id).join(" & ");
+      const last = (c.messages && c.messages.length) ? c.messages[c.messages.length-1].text : "";
+      return `
+        <div class="ins-card">
+          <div class="ins-title">${esc(names)}</div>
+          <div class="ins-sub">Chat ID: ${esc(c.chat_id)} · Messages: ${c.messages?.length || 0}</div>
+          ${last ? `<div class="ins-sub">Last: “${esc(last).slice(0,60)}${last.length>60?"…":""}”</div>` : `<div class="ins-sub">No messages yet.</div>`}
+        </div>
+      `;
+    }).join("") : `<div class="note">No chats yet.</div>`;
+    return;
+  }
+
+  // fallback
+  el.innerHTML = `<pre class="mono">${esc(JSON.stringify(db, null, 2))}</pre>`;
+}
+
+/* -------------------------
+   Boot
+--------------------------*/
+(function init(){
+  let db = loadDB();
+  if (!db) db = seedDemo();
+
+  setHeaderUser();
+
+  const me = db.users[db.currentUserId];
+  if (!me || !me.is_verified) renderOnboarding(db);
+  else renderHome(db);
+
+  renderInspector();
+})();
+</script>
+</body>
+</html>
